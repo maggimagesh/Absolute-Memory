@@ -118,10 +118,12 @@ class T01_ClaudeThenCodex(unittest.TestCase):
         self.assertEqual({r["title"] for r in rows}, {"Edited src/app.py", "Ran `pytest -q`", "Ran `printf hi > hello.txt`"})
         self.assertEqual(db.execute("SELECT type FROM observations WHERE title='Ran `printf hi > hello.txt`'").fetchone()[0], "change")
 
-        # Claude Code reading the file again gets the file-context hint
-        out = hook("claude-code", "pre-tool", {"session_id": "c-2", "cwd": str(PROJ), "tool_name": "Read",
-                                               "tool_input": {"file_path": str(PROJ / "src/app.py")}})
-        self.assertIn("earlier work on src/app.py", json.loads(out)["hookSpecificOutput"]["additionalContext"])
+        # Claude Code reading the file again gets the file-context hint (sent from PostToolUse)
+        out = hook("claude-code", "post-tool", {"session_id": "c-2", "cwd": str(PROJ), "tool_name": "Read",
+                                                "tool_input": {"file_path": str(PROJ / "src/app.py")}})
+        hso = json.loads(out)["hookSpecificOutput"]
+        self.assertEqual(hso["hookEventName"], "PostToolUse")
+        self.assertIn("earlier work on src/app.py", hso["additionalContext"])
         self.assertEqual(hook("claude-code", "pre-tool", {"session_id": "c-2", "cwd": str(PROJ), "tool_name": "Read",
                                                           "tool_input": {"file_path": str(PROJ / "src/app.py")}}), "")
 

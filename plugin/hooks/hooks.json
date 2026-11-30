@@ -6,7 +6,13 @@
         "hooks": [
           {
             "type": "command",
-            "command": "A=\"$HOME/.absolute-memory/app/amem.py\"; [ -f \"$A\" ] || A=\"${CLAUDE_PLUGIN_ROOT}/amem.py\"; python3 \"$A\" hook claude-code session-start",
+            "command": "python3",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/amem.py",
+              "hook",
+              "claude-code",
+              "session-start"
+            ],
             "timeout": 60
           }
         ],
@@ -18,22 +24,16 @@
         "hooks": [
           {
             "type": "command",
-            "command": "A=\"$HOME/.absolute-memory/app/amem.py\"; [ -f \"$A\" ] || A=\"${CLAUDE_PLUGIN_ROOT}/amem.py\"; python3 \"$A\" hook claude-code prompt",
+            "command": "python3",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/amem.py",
+              "hook",
+              "claude-code",
+              "prompt"
+            ],
             "timeout": 30
           }
         ]
-      }
-    ],
-    "PreToolUse": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "A=\"$HOME/.absolute-memory/app/amem.py\"; [ -f \"$A\" ] || A=\"${CLAUDE_PLUGIN_ROOT}/amem.py\"; python3 \"$A\" hook claude-code pre-tool",
-            "timeout": 30
-          }
-        ],
-        "matcher": "Read"
       }
     ],
     "PostToolUse": [
@@ -41,7 +41,13 @@
         "hooks": [
           {
             "type": "command",
-            "command": "A=\"$HOME/.absolute-memory/app/amem.py\"; [ -f \"$A\" ] || A=\"${CLAUDE_PLUGIN_ROOT}/amem.py\"; python3 \"$A\" hook claude-code post-tool",
+            "command": "python3",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/amem.py",
+              "hook",
+              "claude-code",
+              "post-tool"
+            ],
             "timeout": 30
           }
         ],
@@ -53,7 +59,13 @@
         "hooks": [
           {
             "type": "command",
-            "command": "A=\"$HOME/.absolute-memory/app/amem.py\"; [ -f \"$A\" ] || A=\"${CLAUDE_PLUGIN_ROOT}/amem.py\"; python3 \"$A\" hook claude-code post-tool-failure",
+            "command": "python3",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/amem.py",
+              "hook",
+              "claude-code",
+              "post-tool-failure"
+            ],
             "timeout": 30
           }
         ],
@@ -65,7 +77,13 @@
         "hooks": [
           {
             "type": "command",
-            "command": "A=\"$HOME/.absolute-memory/app/amem.py\"; [ -f \"$A\" ] || A=\"${CLAUDE_PLUGIN_ROOT}/amem.py\"; python3 \"$A\" hook claude-code stop",
+            "command": "python3",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/amem.py",
+              "hook",
+              "claude-code",
+              "stop"
+            ],
             "timeout": 30
           }
         ]
@@ -76,7 +94,13 @@
         "hooks": [
           {
             "type": "command",
-            "command": "A=\"$HOME/.absolute-memory/app/amem.py\"; [ -f \"$A\" ] || A=\"${CLAUDE_PLUGIN_ROOT}/amem.py\"; python3 \"$A\" hook claude-code session-end",
+            "command": "python3",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/amem.py",
+              "hook",
+              "claude-code",
+              "session-end"
+            ],
             "timeout": 30
           }
         ]
@@ -87,7 +111,13 @@
         "hooks": [
           {
             "type": "command",
-            "command": "A=\"$HOME/.absolute-memory/app/amem.py\"; [ -f \"$A\" ] || A=\"${CLAUDE_PLUGIN_ROOT}/amem.py\"; python3 \"$A\" hook claude-code subagent-stop",
+            "command": "python3",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/amem.py",
+              "hook",
+              "claude-code",
+              "subagent-stop"
+            ],
             "timeout": 30
           }
         ]

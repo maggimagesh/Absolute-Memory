@@ -22,7 +22,7 @@ notes by hand.
  Codex ───────┤   UserPromptSubmit  → record the prompt
  Gemini CLI ──┼─► PostToolUse       → file edits and state-changing shell commands become observations ─► ~/.absolute-memory/memory.db
  Antigravity ─┤   Stop              → one summary per turn (request, investigated, completed, next steps)     (SQLite + FTS5)
- Cursor ──────┘   PreToolUse(Read)  → "earlier work on this file: #12 #40"
+ Cursor ──────┘   PostToolUse(Read) → "earlier work on this file: #12 #40"
 ```
 
 1. **Capture.** The installer adds hooks to each agent. While you work, the hooks save your prompts, the files the agent

@@ -519,8 +519,8 @@ def hook_prompt(c):
     return None
 
 
-def hook_pre_tool(c):
-    """Inject what memory already knows about a file before an agent reads it (Claude Code)."""
+def hook_pre_tool(c, event="PreToolUse"):
+    """Inject what memory already knows about a file an agent reads (Claude Code)."""
     if c.agent != "claude-code":
         return None
     kind, targets = classify(c.data.get("tool_name"), c.data.get("tool_input") or {})
@@ -547,7 +547,7 @@ def hook_pre_tool(c):
     lines = [f"Absolute-Memory: earlier work on {rel(path, c.root)}:"]
     lines += [f"#{r['id']} {fmt_dt(r['created_at'])} [{r['agent']}] {TYPE_ICON.get(r['type'], '•')} {r['title']}" for r in rows]
     lines.append("Details: get_observations([ids]) via the absolute-memory MCP, or `amem get <id>`.")
-    return json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "additionalContext": "\n".join(lines)}})
+    return json.dumps({"hookSpecificOutput": {"hookEventName": event, "additionalContext": "\n".join(lines)}})
 
 
 def upsert_obs(db, c, n, key, typ, title, subtitle, narrative, facts=None, files_read=None, files_modified=None,
@@ -738,7 +738,7 @@ HOOKS = {
     "session-start": hook_session_start, "context": hook_session_start,
     "prompt": hook_prompt, "session-init": hook_prompt,
     "pre-tool": hook_pre_tool, "file-context": hook_pre_tool,
-    "post-tool": hook_post_tool, "observation": hook_post_tool,
+    "post-tool": lambda c: hook_post_tool(c) or hook_pre_tool(c, "PostToolUse"), "observation": hook_post_tool,
     "post-tool-failure": lambda c: hook_post_tool(c, failed=True),
     "stop": hook_stop, "summarize": hook_stop,
     "session-end": hook_session_end,
