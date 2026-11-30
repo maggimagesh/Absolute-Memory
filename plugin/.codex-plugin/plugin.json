@@ -1,0 +1,35 @@
+{
+  "name": "absolute-memory",
+  "version": "1.0.0",
+  "description": "Local memory shared by every coding agent on this machine (Codex, Claude Code, Gemini, Cursor). No cloud.",
+  "author": {
+    "name": "Absolute-Memory contributors"
+  },
+  "license": "MIT",
+  "keywords": [
+    "memory",
+    "context",
+    "mcp",
+    "local-first"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./.codex-mcp.json",
+  "hooks": "./hooks/codex-hooks.json",
+  "interface": {
+    "displayName": "Absolute-Memory",
+    "shortDescription": "Remembers your earlier sessions in each folder",
+    "longDescription": "Records prompts, edits and turn summaries into a local SQLite file and gives each new session a short digest of earlier work in the same folder. Shared with Claude Code, Gemini and Cursor.",
+    "developerName": "Absolute-Memory contributors",
+    "category": "Productivity",
+    "capabilities": [
+      "Interactive",
+      "Write",
+      "Lifecycle hooks"
+    ],
+    "defaultPrompt": [
+      "What did we do in this folder last time?",
+      "Did we already fix this before?",
+      "Hand this work off to the next session."
+    ]
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "absolute-memory": {
+      "type": "stdio",
+      "command": "sh",
+      "args": [
+        "-c",
+        "A=\"$HOME/.absolute-memory/app/amem.py\"; [ -f \"$A\" ] || A=\"${CLAUDE_PLUGIN_ROOT:-$PLUGIN_ROOT}/amem.py\"; exec python3 \"$A\" mcp --agent codex"
+      ]
+    }
+  }
+}

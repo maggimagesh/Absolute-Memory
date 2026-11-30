@@ -1,8 +1,18 @@
 {
   "name": "absolute-memory",
   "version": "1.0.0",
-  "description": "Local, unlimited memory shared by every coding agent on this machine (Claude Code, Codex, Gemini, Cursor). No cloud, no subscription.",
-  "author": { "name": "Absolute-Memory contributors" },
+  "description": "Local memory shared by your coding agents (Claude Code, Codex, Gemini, Cursor). Records each session and gives the next one a short digest. Stored in one SQLite file, no cloud.",
+  "author": {
+    "name": "Absolute-Memory contributors"
+  },
   "license": "MIT",
-  "keywords": ["memory", "context", "mcp", "codex", "gemini", "cursor", "local-first"]
+  "keywords": [
+    "memory",
+    "context",
+    "mcp",
+    "codex",
+    "gemini",
+    "cursor",
+    "local-first"
+  ]
 }

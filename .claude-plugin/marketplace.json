@@ -1,13 +1,17 @@
 {
   "name": "absolute-memory",
-  "owner": { "name": "Absolute-Memory contributors" },
-  "metadata": { "description": "Local, unlimited memory shared by Claude Code, Codex, Gemini and Cursor" },
+  "owner": {
+    "name": "Absolute-Memory contributors"
+  },
+  "metadata": {
+    "description": "Local memory shared by your coding agents (Claude Code, Codex, Gemini, Cursor). Records each session and gives the next one a short digest. Stored in one SQLite file, no cloud."
+  },
   "plugins": [
     {
       "name": "absolute-memory",
       "version": "1.0.0",
       "source": "./plugin",
-      "description": "Local, unlimited, cross-agent memory: auto-capture, session-start context injection, FTS search, MCP tools and a dashboard. No cloud, no subscription."
+      "description": "Local memory shared by your coding agents (Claude Code, Codex, Gemini, Cursor). Records each session and gives the next one a short digest. Stored in one SQLite file, no cloud."
     }
   ]
 }

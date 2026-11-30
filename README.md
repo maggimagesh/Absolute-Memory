@@ -67,7 +67,7 @@ You need `python3` 3.8 or newer with SQLite FTS5; the installer checks this. `uv
 search by meaning.
 
 ```sh
-git clone https://github.com/<your-username>/Absolute-Memory.git ~/Absolute-Memory
+git clone https://github.com/maggimagesh/Absolute-Memory.git ~/Absolute-Memory
 cd ~/Absolute-Memory
 ./install.sh                                    # every agent it finds on this machine
 ./install.sh --agents claude-code,codex         # or only some: claude-code,codex,gemini,antigravity,cursor
@@ -89,15 +89,33 @@ What the installer changes:
 
 Every config file is backed up to `~/.absolute-memory/backups/` before it is changed.
 
-If you only use Claude Code, you can instead install it as a plugin from inside Claude Code:
+### Install as a plugin (Claude Code or Codex)
 
+This repo is also a plugin marketplace for both tools. You don't have to clone it.
+
+**Claude Code**
+
+```sh
+claude plugin marketplace add maggimagesh/Absolute-Memory
+claude plugin install absolute-memory@absolute-memory
 ```
-/plugin marketplace add <your-username>/Absolute-Memory
-/plugin install absolute-memory@absolute-memory
+
+Or inside Claude Code: `/plugin marketplace add maggimagesh/Absolute-Memory`, then `/plugin install absolute-memory@absolute-memory`.
+
+**Codex**
+
+```sh
+codex plugin marketplace add maggimagesh/Absolute-Memory
+codex plugin add absolute-memory@absolute-memory
 ```
+
+The plugin gives you the hooks, the MCP server and the skills. If you also want the `amem` CLI and the dashboard, run
+`./install.sh` from a clone.
 
 > **Codex:** the first time, Codex asks you to trust the new hooks. Approve the `absolute-memory` hooks once. Until you
 > do, Codex can still use memory through the MCP tools.
+
+To get a new version: `claude plugin marketplace update absolute-memory`, or `codex plugin marketplace upgrade`.
 
 ### Uninstall
 

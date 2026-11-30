@@ -1,0 +1,51 @@
+{
+  "description": "Absolute-Memory hooks for Codex",
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "A=\"$HOME/.absolute-memory/app/amem.py\"; [ -f \"$A\" ] || A=\"${CLAUDE_PLUGIN_ROOT:-$PLUGIN_ROOT}/amem.py\"; python3 \"$A\" hook codex session-start",
+            "timeout": 60
+          }
+        ],
+        "matcher": "startup|resume|clear"
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "A=\"$HOME/.absolute-memory/app/amem.py\"; [ -f \"$A\" ] || A=\"${CLAUDE_PLUGIN_ROOT:-$PLUGIN_ROOT}/amem.py\"; python3 \"$A\" hook codex prompt",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "A=\"$HOME/.absolute-memory/app/amem.py\"; [ -f \"$A\" ] || A=\"${CLAUDE_PLUGIN_ROOT:-$PLUGIN_ROOT}/amem.py\"; python3 \"$A\" hook codex post-tool",
+            "timeout": 30
+          }
+        ],
+        "matcher": ".*"
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "A=\"$HOME/.absolute-memory/app/amem.py\"; [ -f \"$A\" ] || A=\"${CLAUDE_PLUGIN_ROOT:-$PLUGIN_ROOT}/amem.py\"; python3 \"$A\" hook codex stop",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

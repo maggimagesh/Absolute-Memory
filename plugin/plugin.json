@@ -1,5 +1,5 @@
 {
   "name": "absolute-memory",
   "version": "1.0.0",
-  "description": "Local, unlimited memory shared by every coding agent on this machine."
+  "description": "Local memory shared by your coding agents (Claude Code, Codex, Gemini, Cursor). Records each session and gives the next one a short digest. Stored in one SQLite file, no cloud."
 }
