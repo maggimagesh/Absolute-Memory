@@ -14,5 +14,6 @@
     "gemini",
     "cursor",
     "local-first"
-  ]
+  ],
+  "icon": "./assets/icon.png"
 }

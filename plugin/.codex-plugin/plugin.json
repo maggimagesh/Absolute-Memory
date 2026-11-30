@@ -30,6 +30,9 @@
       "What did we do in this folder last time?",
       "Did we already fix this before?",
       "Hand this work off to the next session."
-    ]
+    ],
+    "composerIcon": "./assets/icon.png",
+    "logo": "./assets/icon.png",
+    "brandColor": "#4C1D95"
   }
 }
