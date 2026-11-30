@@ -521,6 +521,17 @@ class T11_FeaturesRound2(unittest.TestCase):
         self.assertIn("sources:", out)
 
 
+class T11b_ChildEnv(unittest.TestCase):
+    def test_child_env_sets_then_restores(self):
+        os.environ.pop("AMEM_T_NEW", None)
+        os.environ["AMEM_T_OLD"] = "keep"
+        with amem.child_env(AMEM_T_NEW="1", AMEM_T_OLD="tmp"):
+            self.assertEqual(amem.run([sys.executable, "-c", "import os;print(os.environ['AMEM_T_NEW'])"])[1], "1")
+            self.assertEqual(os.environ["AMEM_T_OLD"], "tmp")
+        self.assertNotIn("AMEM_T_NEW", os.environ)
+        self.assertEqual(os.environ.pop("AMEM_T_OLD"), "keep")
+
+
 class T12_LocalEmbedder(unittest.TestCase):
     @unittest.skipUnless(amem._local_embedder_cmd() and
                          (Path.home() / ".cache/chroma/onnx_models/all-MiniLM-L6-v2/onnx/model.onnx").exists(),

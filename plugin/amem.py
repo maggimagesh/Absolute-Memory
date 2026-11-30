@@ -854,8 +854,9 @@ def llm_run(prompt, cwd=None, timeout=300):
     if not cmd:
         return None
     try:
-        r = subprocess.run(llm_argv(cmd), input=prompt, capture_output=True, text=True, timeout=timeout,
-                           cwd=cwd if cwd and Path(cwd).is_dir() else None, env={**os.environ, "AMEM_DISABLE": "1"})
+        with child_env(AMEM_DISABLE="1"):
+            r = subprocess.run(llm_argv(cmd), input=prompt, capture_output=True, text=True, timeout=timeout,
+                               cwd=cwd if cwd and Path(cwd).is_dir() else None)
     except (OSError, subprocess.TimeoutExpired) as e:
         log(f"llm call failed: {e}")
         return None
@@ -2212,9 +2213,25 @@ def hook_cmd(agent, event):
     return f'python3 "{app_script()}" hook {agent} {event}'
 
 
-def run(cmd, **kw):
+class child_env:
+    """Set a few variables for child processes, then restore them; children inherit the rest as usual."""
+    def __init__(self, **kv):
+        self.kv = kv
+    def __enter__(self):
+        self.saved = {k: os.environ.get(k) for k in self.kv}
+        os.environ.update(self.kv)
+    def __exit__(self, *_):
+        for k, v in self.saved.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+
+
+def run(cmd, set_env=None, **kw):
     try:
-        r = subprocess.run(cmd, capture_output=True, text=True, timeout=180, **kw)
+        with child_env(**(set_env or {})):
+            r = subprocess.run(cmd, capture_output=True, text=True, timeout=180, **kw)
         return r.returncode, (r.stdout + r.stderr).strip()
     except (OSError, subprocess.TimeoutExpired) as e:
         return 1, str(e)
@@ -2241,11 +2258,11 @@ def install_claude():
         return "skipped (claude CLI not found)"
     done = []
     for cfg in claude_config_dirs():
-        env = {**os.environ, "CLAUDE_CONFIG_DIR": str(cfg)}
-        run(["claude", "plugin", "marketplace", "remove", "absolute-memory"], env=env)
-        code, out = run(["claude", "plugin", "marketplace", "add", str(REPO_DIR)], env=env)
+        env = {"CLAUDE_CONFIG_DIR": str(cfg)}
+        run(["claude", "plugin", "marketplace", "remove", "absolute-memory"], set_env=env)
+        code, out = run(["claude", "plugin", "marketplace", "add", str(REPO_DIR)], set_env=env)
         if code == 0:
-            code, out = run(["claude", "plugin", "install", "absolute-memory@absolute-memory", "--scope", "user"], env=env)
+            code, out = run(["claude", "plugin", "install", "absolute-memory@absolute-memory", "--scope", "user"], set_env=env)
         if code != 0:
             done.append(f"{cfg}: FAILED {out[-200:]}")
             continue
@@ -2396,9 +2413,9 @@ def install(agents):
 
 def uninstall(purge=False):
     for cfg in claude_config_dirs() if shutil.which("claude") else []:
-        env = {**os.environ, "CLAUDE_CONFIG_DIR": str(cfg)}
-        run(["claude", "plugin", "uninstall", "absolute-memory@absolute-memory"], env=env)
-        run(["claude", "plugin", "marketplace", "remove", "absolute-memory"], env=env)
+        env = {"CLAUDE_CONFIG_DIR": str(cfg)}
+        run(["claude", "plugin", "uninstall", "absolute-memory@absolute-memory"], set_env=env)
+        run(["claude", "plugin", "marketplace", "remove", "absolute-memory"], set_env=env)
         remove_block(cfg / "CLAUDE.md")
     for f in (Path.home() / ".codex" / "AGENTS.md", Path.home() / ".gemini" / "GEMINI.md"):
         remove_block(f)
@@ -2449,7 +2466,7 @@ def doctor():
     chk("amem on PATH", shutil.which("amem"), "add ~/.local/bin to PATH")
     if shutil.which("claude"):
         for cfg in claude_config_dirs():
-            code, out = run(["claude", "plugin", "list"], env={**os.environ, "CLAUDE_CONFIG_DIR": str(cfg)})
+            code, out = run(["claude", "plugin", "list"], set_env={"CLAUDE_CONFIG_DIR": str(cfg)})
             chk(f"Claude Code plugin enabled ({cfg})", "absolute-memory" in out, "./install.sh --agents claude-code")
     if (Path.home() / ".codex").exists():
         chk("Codex hooks", "absolute-memory" in json.dumps(load_json(Path.home() / ".codex" / "hooks.json")))
