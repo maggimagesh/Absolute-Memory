@@ -1,6 +1,7 @@
 """End-to-end checks for Absolute-Memory. Run: python3 -m unittest discover -s tests -v"""
 import json
 import os
+import re
 import sqlite3
 import subprocess
 import sys
@@ -533,14 +534,73 @@ class T11b_ChildEnv(unittest.TestCase):
         self.assertEqual(os.environ.pop("CLAUDE_CONFIG_DIR"), "/keep")
 
 
+class T13_SkillsOnly(unittest.TestCase):
+    """The skills-only plugin's snippets work, and its schema.md matches what amem.py creates."""
+    LITE = Path(__file__).resolve().parent.parent / "skills-only" / "skills"
+
+    def snippets(self, skill):
+        return re.findall(r"<<'PY'\n(.*?)\nPY\n", (self.LITE / skill / "SKILL.md").read_text(), re.S)
+
+    def run_py(self, code, home, *args):
+        r = subprocess.run([sys.executable, "-", *args], input=code, capture_output=True, text=True,
+                           cwd=home, env={**os.environ, "HOME": str(home)})
+        self.assertEqual(r.returncode, 0, r.stderr)
+        return r.stdout
+
+    def test_skills_only(self):
+        home = Path(tempfile.mkdtemp())
+        save, = self.snippets("mem-save")
+        out = self.run_py(save, home, "decision", "Use WAL mode", "We chose WAL for concurrent agents.",
+                          str(self.LITE / "mem-save" / "schema.md"))
+        self.assertIn("Saved #1", out)
+        lite_db = sqlite3.connect(home / ".absolute-memory" / "memory.db")
+        full_home = Path(tempfile.mkdtemp())
+        old = amem.DB_PATH, amem.HOME
+        amem.HOME, amem.DB_PATH = full_home, full_home / "memory.db"
+        try:
+            amem.connect()
+            full = sqlite3.connect(full_home / "memory.db")
+            shape = lambda d: sorted(d.execute("SELECT type, name FROM sqlite_master").fetchall())
+            cols = lambda d, t: [r[1] for r in d.execute(f"PRAGMA table_info({t})")]
+            self.assertEqual(shape(lite_db), shape(full))
+            for table in ("observations", "events", "summaries"):
+                self.assertEqual(sorted(cols(lite_db, table)), sorted(cols(full, table)))
+        finally:
+            amem.DB_PATH, amem.HOME = old
+            amem._LOCAL.db = None
+        search, details = self.snippets("mem-search")
+        self.assertIn("#1 ", self.run_py(search, home, "WAL concurrent", "all"))
+        self.assertIn("narrative: We chose WAL", self.run_py(details, home, "1"))
+        report, = self.snippets("mem-report")
+        self.assertIn("decision: Use WAL mode", self.run_py(report, home, "1", "all"))
+
+
+MINILM = Path.home() / ".cache/chroma/onnx_models/all-MiniLM-L6-v2/onnx"
+
+
 class T12_LocalEmbedder(unittest.TestCase):
-    @unittest.skipUnless(amem._local_embedder_cmd() and
-                         (Path.home() / ".cache/chroma/onnx_models/all-MiniLM-L6-v2/onnx/model.onnx").exists(),
-                         "uv or cached MiniLM model not available")
+    def test_local_embedder_never_downloads(self):
+        sp = Path(os.environ["AMEM_HOME"]) / "settings.json"
+        old = sp.read_text()
+        try:  # not set up -> no local provider, and nothing is started or fetched
+            sp.write_text(json.dumps({"embedding": "local"}))
+            self.assertIsNone(amem._local_embedder_cmd())
+            self.assertEqual(amem.embed_provider(), (None, None))
+            sp.write_text(json.dumps({"embedding": "local", "embedding_python": sys.executable,
+                                      "embedding_model_dir": str(Path(os.environ["AMEM_HOME"]) / "no-model")}))
+            self.assertIsNone(amem._local_embedder_cmd())  # python set but model files missing
+        finally:
+            sp.write_text(old)
+        src = (Path(amem.APP_DIR) / "embedder.py").read_text() + Path(amem.__file__).read_text()
+        for banned in ("urlretrieve", '"--with"', "chroma-onnx-models"):
+            self.assertNotIn(banned, src)
+
+    @unittest.skipUnless(os.environ.get("AMEM_TEST_EMBED_PYTHON") and MINILM.joinpath("model.onnx").exists(),
+                         "set AMEM_TEST_EMBED_PYTHON to a python with onnxruntime+tokenizers+numpy and have the model")
     def test_local_minilm(self):
         sp = Path(os.environ["AMEM_HOME"]) / "settings.json"
         old = sp.read_text()
-        sp.write_text(json.dumps({"embedding": "local"}))
+        sp.write_text(json.dumps({"embedding": "local", "embedding_python": os.environ["AMEM_TEST_EMBED_PYTHON"]}))
         try:
             self.assertEqual(amem.embed_provider(), ("minilm-l6", "local"))
             v = amem.embed_texts(["login problem", "users could not sign in after the auth change", "sqlite file size"])
