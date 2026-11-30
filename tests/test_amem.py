@@ -523,13 +523,14 @@ class T11_FeaturesRound2(unittest.TestCase):
 
 class T11b_ChildEnv(unittest.TestCase):
     def test_child_env_sets_then_restores(self):
-        os.environ.pop("AMEM_T_NEW", None)
-        os.environ["AMEM_T_OLD"] = "keep"
-        with amem.child_env(AMEM_T_NEW="1", AMEM_T_OLD="tmp"):
-            self.assertEqual(amem.run([sys.executable, "-c", "import os;print(os.environ['AMEM_T_NEW'])"])[1], "1")
-            self.assertEqual(os.environ["AMEM_T_OLD"], "tmp")
-        self.assertNotIn("AMEM_T_NEW", os.environ)
-        self.assertEqual(os.environ.pop("AMEM_T_OLD"), "keep")
+        os.environ.pop("AMEM_DISABLE", None)
+        os.environ["CLAUDE_CONFIG_DIR"] = "/keep"
+        code = "import os;print(os.environ['CLAUDE_CONFIG_DIR'], os.environ.get('AMEM_DISABLE'))"
+        self.assertEqual(amem.run([sys.executable, "-c", code], config_dir="/tmp/x")[1], "/tmp/x None")
+        with amem.child_env(disable=True):
+            self.assertEqual(os.environ["AMEM_DISABLE"], "1")
+        self.assertNotIn("AMEM_DISABLE", os.environ)
+        self.assertEqual(os.environ.pop("CLAUDE_CONFIG_DIR"), "/keep")
 
 
 class T12_LocalEmbedder(unittest.TestCase):
