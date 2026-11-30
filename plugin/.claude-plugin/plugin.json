@@ -1,0 +1,8 @@
+{
+  "name": "absolute-memory",
+  "version": "1.0.0",
+  "description": "Local, unlimited memory shared by every coding agent on this machine (Claude Code, Codex, Gemini, Cursor). No cloud, no subscription.",
+  "author": { "name": "Absolute-Memory contributors" },
+  "license": "MIT",
+  "keywords": ["memory", "context", "mcp", "codex", "gemini", "cursor", "local-first"]
+}

@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Absolute-Memory</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧠</text></svg>">
+<style>
+  :root { --bg:#0f1115; --panel:#161a21; --line:#252b36; --text:#e6e9ef; --dim:#8b93a3; --acc:#7aa2ff;
+          --claude:#d97757; --codex:#10a37f; --gemini:#4f8df5; --cursor:#c9c9c9; --user:#e0b341; }
+  @media (prefers-color-scheme: light) { :root { --bg:#f6f7f9; --panel:#fff; --line:#e3e6eb; --text:#1d2330; --dim:#667085; --acc:#3559d6; } }
+  * { box-sizing:border-box }
+  body { margin:0; font:14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--text); height:100vh; display:flex; flex-direction:column }
+  header { display:flex; gap:16px; align-items:center; padding:10px 16px; border-bottom:1px solid var(--line); background:var(--panel) }
+  header h1 { font-size:16px; margin:0; white-space:nowrap }
+  header .stats { color:var(--dim); font-size:12px; flex:1 }
+  input, select, button, textarea { font:inherit; color:var(--text); background:var(--bg); border:1px solid var(--line); border-radius:6px; padding:6px 9px }
+  button { cursor:pointer } button:hover { border-color:var(--acc) }
+  button:focus-visible, input:focus-visible, select:focus-visible, .proj:focus-visible, .row:focus-visible { outline:2px solid var(--acc); outline-offset:1px }
+  main { flex:1; display:flex; min-height:0 }
+  aside { width:300px; border-right:1px solid var(--line); display:flex; flex-direction:column; background:var(--panel) }
+  aside input { margin:10px; }
+  #projects { overflow:auto; flex:1 }
+  .proj { padding:8px 12px; border-bottom:1px solid var(--line); cursor:pointer }
+  .proj:hover { background:rgba(122,162,255,.07) } .proj.sel { background:rgba(122,162,255,.16) }
+  .proj b { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+  .proj small { color:var(--dim) }
+  .chip { display:inline-block; font-size:11px; padding:0 6px; border-radius:9px; margin:2px 3px 0 0; border:1px solid var(--line) }
+  .a-claude-code { color:var(--claude) } .a-codex { color:var(--codex) } .a-gemini { color:var(--gemini) } .a-cursor { color:var(--cursor) } .a-user { color:var(--user) }
+  section { flex:1; display:flex; flex-direction:column; min-width:0 }
+  .bar { display:flex; gap:8px; padding:10px 16px; border-bottom:1px solid var(--line); flex-wrap:wrap; align-items:center }
+  .bar h2 { margin:0 12px 0 0; font-size:15px }
+  .tabs button.on { border-color:var(--acc); color:var(--acc) }
+  .folders { color:var(--dim); font-size:12px; padding:0 16px 8px; border-bottom:1px solid var(--line) }
+  .content { flex:1; display:flex; min-height:0 }
+  #list { flex:1; overflow:auto }
+  .row { padding:7px 16px; border-bottom:1px solid var(--line); cursor:pointer; display:flex; gap:10px }
+  .row:hover { background:rgba(122,162,255,.07) } .row.sel { background:rgba(122,162,255,.16) }
+  .row .id { color:var(--dim); font:12px ui-monospace, monospace; min-width:62px }
+  .row .when { color:var(--dim); font-size:12px; min-width:118px }
+  .row .t { flex:1; min-width:0 }
+  #detail { width:44%; border-left:1px solid var(--line); overflow:auto; padding:14px 16px; background:var(--panel) }
+  #detail pre { white-space:pre-wrap; word-break:break-word; font:12.5px/1.5 ui-monospace, monospace }
+  #detail h3 { margin:0 0 6px }
+  .k { color:var(--dim); font-size:12px; text-transform:uppercase; letter-spacing:.04em; margin-top:12px }
+  .empty { color:var(--dim); padding:24px 16px }
+  .more { margin:12px 16px }
+  dialog { background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:10px; width:min(560px,90vw) }
+  dialog textarea { width:100%; min-height:140px }
+</style>
+</head>
+<body>
+<header>
+  <h1>🧠 Absolute-Memory</h1>
+  <div class="stats" id="stats">loading…</div>
+  <input id="gq" placeholder="Search all folders…" aria-label="Search all folders" size="28">
+  <button id="noteBtn">+ Note</button>
+</header>
+<main>
+  <aside>
+    <input id="pf" placeholder="Filter folders…" aria-label="Filter folders">
+    <div id="projects" role="listbox" aria-label="Folders with memory"></div>
+  </aside>
+  <section>
+    <div class="bar">
+      <h2 id="ptitle">Select a folder</h2>
+      <span class="tabs" id="tabs">
+        <button data-k="obs" class="on">Observations</button>
+        <button data-k="sum">Summaries</button>
+        <button data-k="prompt">Prompts</button>
+        <button data-k="work">Work state</button>
+        <button data-k="ctx">Injected context</button>
+      </span>
+      <input id="q" placeholder="Search this folder…" aria-label="Search this folder" size="22">
+      <select id="agent" aria-label="Agent filter"><option value="">all agents</option><option>claude-code</option><option>codex</option><option>gemini</option><option>cursor</option><option>user</option></select>
+      <select id="type" aria-label="Type filter"><option value="">all types</option><option>bugfix</option><option>feature</option><option>refactor</option><option>change</option><option>discovery</option><option>decision</option><option>note</option><option>security_alert</option><option>security_note</option></select>
+    </div>
+    <div class="folders" id="folders"></div>
+    <div class="content">
+      <div id="list"><div class="empty">Pick a folder on the left to see what every agent remembers about it.</div></div>
+      <div id="detail"><div class="empty">Select an item to see its details.</div></div>
+    </div>
+  </section>
+</main>
+<dialog id="dlg">
+  <form method="dialog" id="noteForm">
+    <h3>Save a memory note</h3>
+    <p><input id="nTitle" placeholder="Title (optional)" style="width:100%"></p>
+    <p><input id="nProj" placeholder="Folder / project name" style="width:100%"></p>
+    <p><textarea id="nText" placeholder="What should every agent remember?" required></textarea></p>
+    <p><button value="save">Save</button> <button value="cancel" formnovalidate>Cancel</button></p>
+  </form>
+</dialog>
+<script>
+const ICON = {session:"🎯",bugfix:"●",feature:"◆",refactor:"↻",change:"✓",discovery:"○",decision:"⚖",security_alert:"⚠",security_note:"⚷",sensitive:"⊘",note:"✎",config:"⚙"};
+const $ = s => document.querySelector(s);
+const el = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) { if (k === "class") e.className = v; else if (k.startsWith("on")) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v); }
+  for (const k of kids) if (k != null) e.append(k instanceof Node ? k : String(k)); return e; };
+const fmt = ms => ms ? new Date(Number(ms)).toLocaleString([], {year:"numeric",month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"}) : "-";
+const jl = v => { if (!v) return []; try { const r = JSON.parse(v); return Array.isArray(r) ? r : [r]; } catch { return [v]; } };
+const api = async (path, opts) => { const r = await fetch(path, opts); if (!r.ok) throw new Error((await r.json()).error || r.status); return r.json(); };
+const agentChip = a => el("span", {class: "chip a-" + (a || "x")}, a || "?");
+
+let state = {project: null, tab: "obs", offset: 0, projects: [], sel: null, global: false};
+
+async function loadStats() {
+  const s = await api("/api/stats");
+  $("#stats").textContent = `${s.observations} observations · ${s.summaries} summaries · ${s.prompts} prompts · ${s.sessions} sessions · ${(s.db_bytes/1048576).toFixed(1)} MB local · v${s.version}`;
+}
+async function loadProjects() {
+  state.projects = await api("/api/projects");
+  renderProjects();
+}
+function renderProjects() {
+  const f = $("#pf").value.toLowerCase(), box = $("#projects"); box.replaceChildren();
+  for (const p of state.projects) {
+    if (f && !p.project.toLowerCase().includes(f) && !p.folders.join(" ").toLowerCase().includes(f)) continue;
+    const chips = Object.entries(p.agents).map(([a, n]) => el("span", {class: "chip a-" + a}, `${a} ${n}`));
+    const d = el("div", {class: "proj" + (p.project === state.project ? " sel" : ""), tabindex: "0", role: "option",
+        onclick: () => pick(p.project), onkeydown: e => { if (e.key === "Enter") pick(p.project); }},
+      el("b", {title: p.folders.join("\n")}, p.project),
+      el("small", {}, `${p.observations} obs · ${p.summaries} sum · ${fmt(p.last)}`), el("div", {}, ...chips));
+    box.append(d);
+  }
+  if (!box.children.length) box.append(el("div", {class: "empty"}, "No folders match."));
+}
+function pick(project) {
+  state.project = project; state.offset = 0; state.global = false; $("#gq").value = "";
+  $("#ptitle").textContent = project;
+  const p = state.projects.find(x => x.project === project);
+  $("#folders").textContent = p && p.folders.length ? "Folders: " + p.folders.join("  ·  ") : "";
+  renderProjects(); loadList();
+}
+async function loadList(append) {
+  const list = $("#list");
+  if (!append) { list.replaceChildren(); state.offset = 0; }
+  if (!state.project && !state.global) return;
+  const q = state.global ? $("#gq").value : $("#q").value;
+  if (state.tab === "ctx") {
+    const r = await api("/api/context?project=" + encodeURIComponent(state.project));
+    list.replaceChildren(el("pre", {style: "padding:12px 16px;white-space:pre-wrap"}, r.text)); return;
+  }
+  if (state.tab === "work") {
+    const w = await api("/api/work?project=" + encodeURIComponent(state.project)); list.replaceChildren();
+    const names = Object.keys(w); if (!names.length) list.append(el("div", {class: "empty"}, "No work-state lists."));
+    for (const n of names) { const L = w[n];
+      list.append(el("div", {class: "row"}, el("div", {class: "t"}, el("b", {}, n + (L.closed ? " (closed)" : "")),
+        ...Object.entries(L.state).map(([k, v]) => el("div", {}, `${k}: ${typeof v === "string" ? v : JSON.stringify(v)}`)),
+        ...Object.entries(L.items).map(([t, it]) => el("div", {}, `[${it.status || "todo"}] ${t}`))))); }
+    return;
+  }
+  const params = new URLSearchParams({kind: state.tab, q, limit: 100, offset: state.offset,
+    agent: $("#agent").value, type: state.tab === "obs" ? $("#type").value : ""});
+  if (!state.global) params.set("project", state.project);
+  const rows = await api("/api/search?" + params);
+  $("#list .more")?.remove();
+  if (!rows.length && !append) list.append(el("div", {class: "empty"}, "Nothing here yet."));
+  for (const r of rows) {
+    const title = r.kind === "obs" ? `${ICON[r.type] || "•"} ${r.title || ""}` : r.kind === "sum" ? `🎯 ${r.request || "(no request)"}` : `💬 ${r.prompt || ""}`;
+    const row = el("div", {class: "row", tabindex: "0", onclick: () => show(r, row), onkeydown: e => { if (e.key === "Enter") show(r, row); }},
+      el("span", {class: "id"}, (r.kind === "obs" ? "#" : r.kind === "sum" ? "S" : "P") + r.id),
+      el("span", {class: "when"}, fmt(r.created_at)),
+      el("span", {class: "t"}, agentChip(r.agent), " ", title.slice(0, 220), state.global ? el("small", {style: "color:var(--dim)"}, "  · " + r.project) : null));
+    list.append(row);
+  }
+  if (rows.length === 100) list.append(el("button", {class: "more", onclick: () => { state.offset += 100; loadList(true); }}, "Load more"));
+}
+function show(r, row) {
+  document.querySelectorAll(".row.sel").forEach(x => x.classList.remove("sel")); row.classList.add("sel");
+  const d = $("#detail"); d.replaceChildren();
+  const add = (k, v) => { if (v == null || v === "" || (Array.isArray(v) && !v.length)) return;
+    d.append(el("div", {class: "k"}, k), el("pre", {}, Array.isArray(v) ? v.map(x => "• " + (typeof x === "string" ? x : JSON.stringify(x))).join("\n") : String(v))); };
+  const kind = r.kind;
+  d.append(el("h3", {}, kind === "obs" ? `${ICON[r.type] || "•"} ${r.title || ""}` : kind === "sum" ? "🎯 Session summary" : "💬 Prompt"),
+    el("div", {}, agentChip(r.agent), ` ${r.project} · ${fmt(r.created_at)} · source: ${r.source}` + (kind === "obs" ? ` · ${r.type}` : "")));
+  if (kind === "obs") { add("Subtitle", r.subtitle); add("Facts", jl(r.facts)); add("Narrative", r.narrative);
+    add("Files modified", jl(r.files_modified)); add("Files read", jl(r.files_read)); add("Concepts", jl(r.concepts)); }
+  else if (kind === "sum") { for (const k of ["request","investigated","learned","completed","next_steps","notes"]) add(k.replace("_", " "), r[k]);
+    add("Files edited", jl(r.files_edited)); add("Files read", jl(r.files_read)); }
+  else add("Prompt", r.prompt);
+  add("Session", r.session_id);
+  d.append(el("p", {}, el("button", {onclick: async () => {
+    if (!confirm("Delete this memory permanently?")) return;
+    await api("/api/delete", {method: "POST", headers: {"Content-Type": "application/json", "X-AMEM": "1"}, body: JSON.stringify({kind, id: r.id})});
+    row.remove(); d.replaceChildren(el("div", {class: "empty"}, "Deleted.")); loadStats(); }}, "Delete")));
+}
+$("#tabs").addEventListener("click", e => { const k = e.target.dataset.k; if (!k) return;
+  state.tab = k; document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.k === k)); loadList(); });
+let t; const deb = fn => { clearTimeout(t); t = setTimeout(fn, 250); };
+$("#q").addEventListener("input", () => deb(() => { state.global = false; loadList(); }));
+$("#gq").addEventListener("input", () => deb(() => { state.global = !!$("#gq").value; if (state.tab === "work" || state.tab === "ctx") state.tab = "obs";
+  $("#ptitle").textContent = state.global ? "Search: all folders" : (state.project || "Select a folder"); loadList(); }));
+$("#agent").addEventListener("change", () => loadList());
+$("#type").addEventListener("change", () => loadList());
+$("#pf").addEventListener("input", renderProjects);
+$("#noteBtn").addEventListener("click", () => { $("#nProj").value = state.project || ""; $("#dlg").showModal(); });
+$("#noteForm").addEventListener("submit", async e => {
+  if (e.submitter && e.submitter.value !== "save") return;
+  await api("/api/save", {method: "POST", headers: {"Content-Type": "application/json", "X-AMEM": "1"},
+    body: JSON.stringify({text: $("#nText").value, title: $("#nTitle").value, project: $("#nProj").value})});
+  $("#nText").value = ""; $("#nTitle").value = ""; loadStats(); loadProjects(); if (state.project) loadList();
+});
+loadStats(); loadProjects();
+setInterval(() => { loadStats(); loadProjects(); }, 15000);
+</script>
+</body>
+</html>

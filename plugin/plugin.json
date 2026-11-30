@@ -1,0 +1,5 @@
+{
+  "name": "absolute-memory",
+  "version": "1.0.0",
+  "description": "Local, unlimited memory shared by every coding agent on this machine."
+}
