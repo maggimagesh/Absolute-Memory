@@ -3,7 +3,8 @@
   "version": "1.0.0",
   "description": "Local memory shared by every coding agent on this machine (Codex, Claude Code, Gemini, Cursor). No cloud.",
   "author": {
-    "name": "Absolute-Memory contributors"
+    "name": "Magesh Kumar",
+    "url": "https://github.com/maggimagesh"
   },
   "license": "MIT",
   "keywords": [
@@ -19,7 +20,7 @@
     "displayName": "Absolute-Memory",
     "shortDescription": "Remembers your earlier sessions in each folder",
     "longDescription": "Records prompts, edits and turn summaries into a local SQLite file and gives each new session a short digest of earlier work in the same folder. Shared with Claude Code, Gemini and Cursor.",
-    "developerName": "Absolute-Memory contributors",
+    "developerName": "Magesh Kumar",
     "category": "Productivity",
     "capabilities": [
       "Interactive",
@@ -34,5 +35,7 @@
     "composerIcon": "./assets/icon.png",
     "logo": "./assets/icon.png",
     "brandColor": "#4C1D95"
-  }
+  },
+  "homepage": "https://github.com/maggimagesh/Absolute-Memory",
+  "repository": "https://github.com/maggimagesh/Absolute-Memory"
 }

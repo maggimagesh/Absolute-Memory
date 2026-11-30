@@ -1,7 +1,8 @@
 {
   "name": "absolute-memory",
   "owner": {
-    "name": "Absolute-Memory contributors"
+    "name": "Magesh Kumar",
+    "url": "https://github.com/maggimagesh"
   },
   "metadata": {
     "description": "Local memory shared by your coding agents (Claude Code, Codex, Gemini, Cursor). Records each session and gives the next one a short digest. Stored in one SQLite file, no cloud."
