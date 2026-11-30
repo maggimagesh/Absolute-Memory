@@ -35,8 +35,10 @@ DEFAULT_SETTINGS = {
     "llm_command": "",            # optional local compressor, e.g. "ollama run qwen2.5:7b"
     "exclude_projects": [],
     "show_headsup": True,         # visible memory summary in the terminal at session start
-    "embedding": "auto",          # semantic search: auto | local (MiniLM via uv) | ollama | off
+    "embedding": "auto",          # semantic search: auto | local (MiniLM, bring your own Python + model) | ollama | off
     "embedding_model": "nomic-embed-text",  # model name when embedding = ollama
+    "embedding_python": "",       # local: a python that already has onnxruntime, tokenizers, numpy (nothing is installed)
+    "embedding_model_dir": "",    # local: folder with model.onnx + tokenizer.json ("" = ~/.cache/chroma/.../onnx)
     "mode": "code",               # memory-writer style: code | general
     "compress_every_tools": 0,    # also write LLM notes mid-turn every N tool calls (0 = only at turn end; costs tokens)
     "ollama_url": "http://127.0.0.1:11434",
@@ -1198,12 +1200,20 @@ def fts_query(q, op=" "):
 _EMB = {}
 
 
+MINILM_DEFAULT_DIR = Path.home() / ".cache/chroma/onnx_models/all-MiniLM-L6-v2/onnx"
+
+
 def _local_embedder_cmd():
-    uv = shutil.which("uv") or str(Path.home() / ".local/bin/uv")
-    if not Path(uv).exists():
+    """[python, embedder.py, model_dir] when the user has set up local embeddings, else None.
+    Nothing is downloaded or installed: the python and the model files must already exist."""
+    st = settings()
+    py = st.get("embedding_python") or ""
+    model_dir = Path(st.get("embedding_model_dir") or MINILM_DEFAULT_DIR).expanduser()
+    if not py or not Path(py).expanduser().is_file():
         return None
-    return [uv, "run", "--no-project", "--quiet", "--with", "onnxruntime", "--with", "tokenizers", "--with", "numpy",
-            "python", str(APP_DIR / "embedder.py")]
+    if not ((model_dir / "model.onnx").is_file() and (model_dir / "tokenizer.json").is_file()):
+        return None
+    return [str(Path(py).expanduser()), str(APP_DIR / "embedder.py"), str(model_dir)]
 
 
 def embed_provider():
@@ -1223,21 +1233,13 @@ def _local_embed(texts):
     p = _EMB.get("proc")
     if p is None or p.poll() is not None:
         cmd = _local_embedder_cmd()
-        try:  # try offline first (uses uv's cache), then allow uv to fetch the three wheels once
-            p = subprocess.Popen(cmd[:3] + ["--offline"] + cmd[3:], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                                 stderr=subprocess.DEVNULL, text=True)
-            p.stdin.write(json.dumps({"texts": ["warmup"]}) + "\n")
-            p.stdin.flush()
-            if not p.stdout.readline().startswith('{"embeddings"'):
-                raise OSError("offline embedder unavailable")
-        except (OSError, ValueError, TypeError):
-            if p is not None:
-                p.kill()
-            try:
-                p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-                                     text=True)
-            except (OSError, TypeError):
-                return None
+        if not cmd:
+            return None
+        try:
+            p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+        except OSError as e:
+            log(f"local embedder failed to start: {e}")
+            return None
         _EMB["proc"] = p
     try:
         p.stdin.write(json.dumps({"texts": texts}) + "\n")
@@ -2153,6 +2155,8 @@ def dashboard(port, open_browser=False):
 # ---------------------------------------------------------------- installer
 
 MARK_START, MARK_END = "<!-- absolute-memory:start -->", "<!-- absolute-memory:end -->"
+MARKETPLACE, OLD_MARKETPLACE = "magesh-plugins", "absolute-memory"  # renamed; installs migrate the old name
+PLUGIN_ID = "absolute-memory@" + MARKETPLACE
 PRIORITY_BLOCK = """{start}
 ## Memory: Absolute-Memory first
 Absolute-Memory (`~/.absolute-memory`, local SQLite) is the PRIMARY memory shared by every coding agent on this machine
@@ -2261,16 +2265,17 @@ def install_claude():
         return "skipped (claude CLI not found)"
     done = []
     for cfg in claude_config_dirs():
-        run(["claude", "plugin", "marketplace", "remove", "absolute-memory"], config_dir=str(cfg))
+        for name in (OLD_MARKETPLACE, MARKETPLACE):
+            run(["claude", "plugin", "marketplace", "remove", name], config_dir=str(cfg))
         code, out = run(["claude", "plugin", "marketplace", "add", str(REPO_DIR)], config_dir=str(cfg))
         if code == 0:
-            code, out = run(["claude", "plugin", "install", "absolute-memory@absolute-memory", "--scope", "user"], config_dir=str(cfg))
+            code, out = run(["claude", "plugin", "install", PLUGIN_ID, "--scope", "user"], config_dir=str(cfg))
         if code != 0:
             done.append(f"{cfg}: FAILED {out[-200:]}")
             continue
         upsert_block(cfg / "CLAUDE.md", PRIORITY_BLOCK.format(start=MARK_START, end=MARK_END))
         done.append(str(cfg))
-    return "plugin absolute-memory@absolute-memory (hooks + MCP + skills) + CLAUDE.md priority block in: " + ", ".join(done)
+    return f"plugin {PLUGIN_ID} (hooks + MCP + skills) + CLAUDE.md priority block in: " + ", ".join(done)
 
 
 def codex_hooks_json():
@@ -2415,8 +2420,9 @@ def install(agents):
 
 def uninstall(purge=False):
     for cfg in claude_config_dirs() if shutil.which("claude") else []:
-        run(["claude", "plugin", "uninstall", "absolute-memory@absolute-memory"], config_dir=str(cfg))
-        run(["claude", "plugin", "marketplace", "remove", "absolute-memory"], config_dir=str(cfg))
+        for name in (OLD_MARKETPLACE, MARKETPLACE):
+            run(["claude", "plugin", "uninstall", "absolute-memory@" + name], config_dir=str(cfg))
+            run(["claude", "plugin", "marketplace", "remove", name], config_dir=str(cfg))
         remove_block(cfg / "CLAUDE.md")
     for f in (Path.home() / ".codex" / "AGENTS.md", Path.home() / ".gemini" / "GEMINI.md"):
         remove_block(f)

@@ -1,11 +1,11 @@
 {
-  "name": "absolute-memory",
+  "name": "magesh-plugins",
   "owner": {
     "name": "Magesh Kumar",
     "url": "https://github.com/maggimagesh"
   },
   "metadata": {
-    "description": "Local memory shared by your coding agents (Claude Code, Codex, Gemini, Cursor). Records each session and gives the next one a short digest. Stored in one SQLite file, no cloud."
+    "description": "Claude Code plugins by Magesh Kumar."
   },
   "plugins": [
     {
@@ -13,6 +13,12 @@
       "version": "1.0.0",
       "source": "./plugin",
       "description": "Local memory shared by your coding agents (Claude Code, Codex, Gemini, Cursor). Records each session and gives the next one a short digest. Stored in one SQLite file, no cloud."
+    },
+    {
+      "name": "absolute-memory-lite",
+      "version": "1.0.0",
+      "source": "./skills-only",
+      "description": "Skills-only Absolute-Memory: search, save and report on the same local database on request. No hooks, MCP server or scripts, so nothing is recorded automatically."
     }
   ]
 }
