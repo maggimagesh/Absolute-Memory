@@ -20,7 +20,7 @@ import traceback
 from datetime import datetime
 from pathlib import Path
 
-VERSION = "1.0.0"
+VERSION = "2.0.0"
 APP_DIR = Path(__file__).resolve().parent
 REPO_DIR = APP_DIR.parent
 HOME = Path(os.environ.get("AMEM_HOME") or (Path.home() / ".absolute-memory"))

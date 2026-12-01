@@ -82,8 +82,18 @@ Or from a shell: `claude plugin marketplace add maggimagesh/Absolute-Memory`, th
 The plugin gives you the hooks, the MCP server and the skills. If you also want the `amem` CLI and the dashboard, or the
 other agents, use the installer below.
 
-> Installed it before under the old name `absolute-memory@absolute-memory`? Run
-> `/plugin marketplace remove absolute-memory`, then add it again as above. `./install.sh` does this for you.
+### Upgrading from 1.x
+
+Version 2.0.0 renames the marketplace, so updating in place does not work:
+
+1. Run `/plugin marketplace remove absolute-memory`, then add and install again as above. If you use `./install.sh`,
+   it does this for you. Codex keeps the old name and needs no change.
+2. Search by meaning no longer installs or downloads anything. If you used the local model, set `embedding_python`
+   (and `embedding_model_dir` if you moved the model) as in [Search by meaning](#search-by-meaning-optional). Your
+   saved vectors and the downloaded model are kept. Until you set it, search uses keywords (or Ollama, if running).
+3. The `AMEM_MINILM_DIR` environment variable is gone. Use the `embedding_model_dir` setting.
+
+Your memory database is not changed.
 
 There is also a smaller plugin in the same marketplace, `absolute-memory-lite`. See [Skills-only version](#skills-only-version).
 
