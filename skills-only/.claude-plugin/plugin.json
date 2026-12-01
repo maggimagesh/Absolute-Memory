@@ -14,5 +14,5 @@
     "notes",
     "local-first"
   ],
-  "icon": "./assets/icon.png"
+  "icon": "./.claude-plugin/icon.png"
 }

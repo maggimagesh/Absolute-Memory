@@ -16,7 +16,7 @@
     "cursor",
     "local-first"
   ],
-  "icon": "./assets/icon.png",
+  "icon": "./.claude-plugin/icon.png",
   "homepage": "https://github.com/maggimagesh/Absolute-Memory",
   "repository": "https://github.com/maggimagesh/Absolute-Memory"
 }

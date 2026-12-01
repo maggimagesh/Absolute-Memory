@@ -32,8 +32,8 @@
       "Did we already fix this before?",
       "Hand this work off to the next session."
     ],
-    "composerIcon": "./assets/icon.png",
-    "logo": "./assets/icon.png",
+    "composerIcon": "./.claude-plugin/icon.png",
+    "logo": "./.claude-plugin/icon.png",
     "brandColor": "#4C1D95"
   },
   "homepage": "https://github.com/maggimagesh/Absolute-Memory",
